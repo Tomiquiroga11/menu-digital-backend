@@ -56,6 +56,13 @@ public class AccountController : ControllerBase
         return ToActionResult(result);
     }
 
+    [HttpDelete]
+    public async Task<IActionResult> Delete([FromBody] DeleteAccountRequestDto dto)
+    {
+        var result = await _accountService.DeleteAccountAsync(User.GetUserId(), dto);
+        return ToActionResult(result);
+    }
+
     private IActionResult ToActionResult(AccountUpdateResult result)
     {
         return result switch
@@ -65,17 +72,5 @@ public class AccountController : ControllerBase
             AccountUpdateResult.EmailTaken => Conflict(new { message = "Ya existe una cuenta con ese email." }),
             _ => NotFound()
         };
-    }
-
-    [HttpDelete]
-    public async Task<IActionResult> Delete()
-    {
-        var deleted = await _accountService.DeleteAccountAsync(User.GetUserId());
-        if (!deleted)
-        {
-            return NotFound();
-        }
-
-        return NoContent();
     }
 }

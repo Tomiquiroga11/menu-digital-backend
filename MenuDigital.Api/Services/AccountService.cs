@@ -35,7 +35,7 @@ public class AccountService : IAccountService
         var restaurant = new Restaurant
         {
             Name = dto.RestaurantName,
-            Address =dto.Address,
+            Address = dto.Address,
             Phone = dto.Phone,
             OpeningTime = dto.OpeningTime,
             ClosingTime = dto.ClosingTime,
@@ -110,32 +110,21 @@ public class AccountService : IAccountService
         return BuildAccountDto(user, restaurant);
     }
 
-    public async Task<bool> DeleteAccountAsync(int userId)
+    public async Task<AccountUpdateResult> DeleteAccountAsync(int userId, DeleteAccountRequestDto dto)
     {
         var user = await _userRepository.GetByIdAsync(userId);
         if (user == null)
         {
-            return false;
+            return AccountUpdateResult.NotFound;
+        }
+
+        if (!IsPasswordCorrect(user, dto.CurrentPassword))
+        {
+            return AccountUpdateResult.InvalidPassword;
         }
 
         await _userRepository.DeleteAsync(user);
-        return true;
-    }
-
-    private static AccountDto BuildAccountDto(User user, Restaurant restaurant)
-    {
-        return new AccountDto
-        {
-            UserId = user.Id,
-        Name = user.Name,
-        Email = user.Email,
-        RestaurantId = restaurant.Id,
-        RestaurantName = restaurant.Name,
-        Address = restaurant.Address,
-        Phone = restaurant.Phone,
-        OpeningTime = restaurant.OpeningTime,
-        ClosingTime = restaurant.ClosingTime
-        };
+        return AccountUpdateResult.Success;
     }
 
     public async Task<AccountUpdateResult> ChangePasswordAsync(int userId, ChangePasswordRequestDto dto)
@@ -185,6 +174,23 @@ public class AccountService : IAccountService
         var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         return result != PasswordVerificationResult.Failed;
     }
+
+    private static AccountDto BuildAccountDto(User user, Restaurant restaurant)
+    {
+        return new AccountDto
+        {
+            UserId = user.Id,
+            Name = user.Name,
+            Email = user.Email,
+            RestaurantId = restaurant.Id,
+            RestaurantName = restaurant.Name,
+            Address = restaurant.Address,
+            Phone = restaurant.Phone,
+            OpeningTime = restaurant.OpeningTime,
+            ClosingTime = restaurant.ClosingTime
+        };
+    }
+
     private AuthResponseDto BuildResponse(User user, int? restaurantId)
     {
         return new AuthResponseDto
